@@ -5134,11 +5134,17 @@ func expandCloudRunV2WorkerPoolEffectiveAnnotations(v interface{}, d tpgresource
 
 func resourceCloudRunV2WorkerPoolEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
 	delete(obj, "name") // Field not allowed when creating.
+	if scaling, ok := obj["scaling"].(map[string]interface{}); ok && scaling["scalingMode"] == "AUTOMATIC" && scaling["manualInstanceCount"] == 0 {
+		delete(scaling, "manualInstanceCount")
+	}
 	return obj, nil
 }
 
 func resourceCloudRunV2WorkerPoolUpdateEncoder(d *schema.ResourceData, meta interface{}, obj map[string]interface{}) (map[string]interface{}, error) {
-	// Keep the original resource. This file is to override the encoder for creation.
+	// The SDK expands an unset count to zero, which is only sent in manual mode to stop the pool.
+	if scaling, ok := obj["scaling"].(map[string]interface{}); ok && scaling["scalingMode"] == "AUTOMATIC" && scaling["manualInstanceCount"] == 0 {
+		delete(scaling, "manualInstanceCount")
+	}
 	return obj, nil
 }
 
